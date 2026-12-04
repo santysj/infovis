@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizza toppings — gráfico comparativo</title>
+<style>
+:root{
+  --bg:#f5f3ee;--paper:#fffefa;--ink:#20231f;
+  --muted:#777b72;--line:#e9e6dd;
+  --total:#d9d5ca;--male:#4d83a8;
+  --female:#e66b4e;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+.wrap{max-width:1180px;margin:auto;padding:34px 24px 42px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}
+.eyebrow{color:var(--female);font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(29px,4vw,43px);line-height:1.05;letter-spacing:-.05em;margin:8px 0}
+.sub{margin:0;color:var(--muted);max-width:660px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:21px 22px;box-shadow:0 12px 35px #272b220a}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:15px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;border:1px solid var(--line);background:white;border-radius:10px;padding:9px 11px;color:var(--ink)}
+input{width:210px}
+button{cursor:pointer;color:var(--muted)}
+button:hover{border-color:#bcb6aa;color:var(--ink)}
+button.active{background:var(--ink);color:white;border-color:var(--ink)}
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.chip{border:1px solid var(--line);background:#faf9f5;border-radius:999px;padding:7px 11px;color:var(--muted);font-size:11px}
+.chip strong{color:var(--ink)}
+.legend{display:flex;gap:17px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted);margin:0 0 14px}
+.key{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:9px;height:9px;border-radius:50%;display:inline-block}
+.swatch.total{background:var(--total);border-radius:2px;width:12px;height:8px}
+.swatch.male{background:var(--male)}
+.swatch.female{background:var(--female)}
+.axis{display:grid;grid-template-columns:130px minmax(180px,1fr) 45px;gap:12px;margin-bottom:5px;color:var(--muted);font-size:10px}
+.ticks{display:flex;justify-content:space-between;padding:0 1px}
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:130px minmax(180px,1fr) 45px;gap:12px;align-items:center;padding:6px 5px;border-radius:9px;cursor:pointer;transition:background .12s}
+.row:hover{background:#f5f2e9}
+.row.selected{background:#f7f0dc}
+.name{font-weight:650;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plot{height:26px;position:relative}
+.gridline{position:absolute;top:0;bottom:0;width:1px;background:#efede6}
+.totalbar{position:absolute;left:0;top:8px;height:10px;border-radius:2px;background:var(--total);opacity:.9}
+.connector{position:absolute;top:12px;height:2px;background:#777b7266;transform:translateY(-50%)}
+.dot{position:absolute;top:50%;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid var(--paper);box-shadow:0 0 0 1px currentColor}
+.dot.m{background:var(--male);color:var(--male)}
+.dot.f{background:var(--female);color:var(--female)}
+.endval{text-align:right;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.detail{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:14px;color:var(--muted);font-size:11px}
+.detail strong{color:var(--ink)}
+.note{font-size:11px;color:var(--muted);margin:12px 2px 0}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media(max-width:650px){
+  .wrap{padding:24px 12px 32px}
+  header{display:block}
+  .card{padding:15px 11px}
+  .axis,.row{grid-template-columns:94px minmax(120px,1fr) 32px;gap:7px}
+  .name{font-size:11px}
+  .row{padding:6px 2px}
+  .axis{font-size:9px}
+  input{width:155px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="eyebrow">Pizza preferences · Comparative view</div>
+    <h1>Un gráfico, tres perspectivas.</h1>
+    <p class="sub">
+      Explorá las preferencias por ingrediente y compará los valores
+      generales y por género en una única visualización.
+    </p>
+  </div>
+</header>
+
+<main class="card">
+
+  <div class="toolbar">
+    <div>
+      <strong>Preferencia por ingrediente</strong>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">
+        Escala común de 0 a 70 · seleccioná una fila para ver el detalle
+      </div>
+    </div>
+
+    <div class="controls">
+      <input id="search" type="search"
+        placeholder="Filtrar ingrediente…" aria-label="Filtrar ingrediente">
+
+      <select id="sort" aria-label="Ordenar">
+        <option value="Total">Orden: Total</option>
+        <option value="Male">Orden: Male</option>
+        <option value="Female">Orden: Female</option>
+        <option value="gap">Orden: brecha</option>
+        <option value="name">Orden: alfabético</option>
+      </select>
+
+      <button id="direction" class="active" title="Cambiar dirección">↓</button>
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="legend">
+    <span class="key"><i class="swatch total"></i>Total</span>
+    <span class="key"><i class="swatch male"></i>Male</span>
+    <span class="key"><i class="swatch female"></i>Female</span>
+    <span style="margin-left:auto">La brecha es Male − Female</span>
+  </div>
+
+  <div class="axis">
+    <span>INGREDIENTE</span>
+    <div class="ticks" id="ticks"></div>
+    <span style="text-align:right">TOTAL</span>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="detail" id="detail">
+    <span>Seleccioná un ingrediente para inspeccionar sus valores.</span>
+    <span>—</span>
+  </div>
+
+</main>
+
+<p class="note">
+  Los números se muestran tal como aparecen en el dataset;
+  no se presupone que sean porcentajes. El total se representa
+  como barra y Male/Female como puntos para que las tres series
+  compartan una única escala.
+</p>
+
+</div>
+
+<script>
+const data = [
+ ["Mushrooms",65,63,68],
+ ["Onion",62,62,63],
+ ["Ham",61,66,56],
+ ["Peppers",60,63,57],
+ ["Chicken",56,60,52],
+ ["Pepperoni",56,66,46],
+ ["Tomato",51,49,54],
+ ["Bacon",49,56,43],
+ ["Pineapple",42,40,44],
+ ["Sweetcorn",42,38,46],
+ ["Beef",36,47,26],
+ ["Olives",33,33,32],
+ ["Chillies",31,42,22],
+ ["Jalapenos",30,39,21],
+ ["Spinach",26,20,32],
+ ["Pork",25,34,17],
+ ["Tuna",22,23,21],
+ ["Anchovies",18,21,15],
+ ["Something else",11,12,10]
+].map(([name,total,male,female]) => ({
+ name,total,male,female,
+ gap:male-female,
+ abs:Math.abs(male-female)
+}));
+
+const max = 70;
+const $ = id => document.getElementById(id);
+
+let selected = "Mushrooms";
+let desc = true;
+
+const esc = s => String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+}[c]));
+
+$("ticks").innerHTML = [0,10,20,30,40,50,60,70]
+ .map(n=>`<span>${n}</span>`).join("");
+
+function render(){
+
+ const q = $("search").value.toLowerCase().trim();
+ const sort = $("sort").value;
+
+ let rows = data.filter(d=>d.name.toLowerCase().includes(q));
+
+ rows.sort((a,b)=>{
+  let x = sort==="name" ? a.name.toLowerCase()
+        : sort==="gap" ? a.abs : a[sort];
+
+  let y = sort==="name" ? b.name.toLowerCase()
+        : sort==="gap" ? b.abs : b[sort];
+
+  let cmp = typeof x==="string" ? x.localeCompare(y) : x-y;
+
+  return cmp * (desc ? -1 : 1);
+ });
+
+ const top = [...data].sort((a,b)=>b.total-a.total)[0];
+ const gap = [...data].sort((a,b)=>b.abs-a.abs)[0];
+
+ $("summary").innerHTML = `
+  <span class="chip">
+   <strong>${top.name}</strong> · mayor Total (${top.total})
+  </span>
+  <span class="chip">
+   <strong>${gap.name}</strong> · mayor brecha (${gap.gap>0?"+":""}${gap.gap})
+  </span>
+  <span class="chip">
+   <strong>${rows.length}/19</strong> ingredientes visibles
+  </span>
+ `;
+
+ $("rows").innerHTML = rows.map(d=>{
+
+  const x = n => n/max*100;
+  const lo = Math.min(d.male,d.female);
+  const hi = Math.max(d.male,d.female);
+
+  return `
+   <div class="row ${selected===d.name?'selected':''}"
+        data-name="${esc(d.name)}"
+        title="${esc(d.name)} · Total ${d.total} · Male ${d.male} · Female ${d.female}">
+
+    <div class="name">${esc(d.name)}</div>
+
+    <div class="plot">
+
+     ${[10,20,30,40,50,60].map(n=>
+       `<i class="gridline" style="left:${x(n)}%"></i>`
+     ).join("")}
+
+     <div class="totalbar" style="width:${x(d.total)}%"></div>
+
+     <div class="connector"
+          style="left:${x(lo)}%;width:${x(hi)-x(lo)}%">
+     </div>
+
+     <span class="dot m" style="left:${x(d.male)}%"></span>
+     <span class="dot f" style="left:${x(d.female)}%"></span>
+
+    </div>
+
+    <div class="endval">${d.total}</div>
+
+   </div>
+  `;
+ }).join("") || '<div class="empty">No se encontraron ingredientes.</div>';
+
+ document.querySelectorAll(".row").forEach(el=>{
+  el.addEventListener("click",()=>{
+   selected=el.dataset.name;
+   render();
+  });
+ });
+
+ const d = data.find(x=>x.name===selected);
+
+ if(d){
+
+  const diff = d.gap;
+  const leader = diff>0 ? "Male" : diff<0 ? "Female" : "Empate";
+
+  $("detail").innerHTML = `
+   <span>
+    <strong>${esc(d.name)}</strong>
+    · Total <strong>${d.total}</strong>
+    · Male <strong style="color:var(--male)">${d.male}</strong>
+    · Female <strong style="color:var(--female)">${d.female}</strong>
+   </span>
+
+   <span>
+    Brecha: <strong>${diff>0?"+":""}${diff}</strong>
+    · ${leader==="Empate"?"Mismo valor":leader+" por "+Math.abs(diff)+" puntos"}
+   </span>
+  `;
+
+ }else{
+
+  $("detail").innerHTML =
+   "<span>Seleccioná un ingrediente visible para ver el detalle.</span>";
+
+ }
+
+}
+
+$("search").addEventListener("input",render);
+$("sort").addEventListener("change",render);
+
+$("direction").addEventListener("click",()=>{
+ desc=!desc;
+ $("direction").textContent=desc?"↓":"↑";
+ render();
+});
+
+render();
+</script>
+</body>
+</html>
